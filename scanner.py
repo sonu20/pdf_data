@@ -1,3 +1,4 @@
+from altair import value
 import streamlit as st
 from importlib import import_module
 
@@ -261,10 +262,10 @@ with col3:
     roll_text = st.text_area(
         "Paste Roll Numbers list for convert as Memo",
         value="",
-        # help=(
-        #     "Paste Roll numbers list for convert as Memo sparate by comma or space."
-        # ),
+        height=150,
+        disabled=False,
     )
+
     if roll_text.strip():
         try:
             compressed_rolls = compress_roll_numbers(roll_text)
@@ -274,7 +275,7 @@ with col3:
             st.text_area(
                 "Roll Numbers use in Memo",
                 value=", ".join(compressed_rolls),
-                height=100,
+                height=150,
                 disabled=False,
             )
             st.caption(f"Total Roll Numbers: {len(compressed_rolls)}")
