@@ -225,14 +225,59 @@ def build_schedule(exam_map, students):
                 })
     return pd.DataFrame(rows)
 
+
+def compress_roll_numbers(roll_text):
+    compressed_rolls = []
+    previous_prefix = None
+    tokens = re.split(r'[\s,]+', roll_text.strip())
+
+    for position, token in enumerate(tokens, start=1):
+        if not token:
+            continue
+        if not re.fullmatch(r'[0-9]{9,}', token):
+            raise ValueError(
+                f"Entry {position} ({token!r}) must be a full roll number with at least 9 digits."
+            )
+
+        prefix = token[:-2]
+        if prefix == previous_prefix:
+            compressed_rolls.append(token[-2:])
+        else:
+            compressed_rolls.append(token)
+        previous_prefix = prefix
+
+    return compressed_rolls
+
+
 # ------------------------------------------------------------
 # 4. UI
 # ------------------------------------------------------------
-col1, col2 = st.columns(2)
+col1, col2,col3 = st.columns(3)
 with col1:
     date_file = st.file_uploader("📅 Date Sheet PDF", type="pdf", key="date")
 with col2:
     roll_file = st.file_uploader("🧑‍🎓 Confidential List / Roll List PDF", type="pdf", key="roll")
+with col3:
+    roll_text = st.text_area(
+        "Paste Roll Numbers list for convert as Memo sparate by comma or space.",
+        value="",
+        # help=(
+        #     "Paste Roll numbers list for convert as Memo sparate by comma or space."
+        # ),
+    )
+    if roll_text.strip():
+        try:
+            compressed_rolls = compress_roll_numbers(roll_text)
+        except ValueError as exc:
+            st.error(str(exc))
+        else:
+            st.text_area(
+                "Roll Numbers use in Memo",
+                value=", ".join(compressed_rolls),
+                height=100,
+                disabled=False,
+            )
+            st.caption(f"Total Roll Numbers: {len(compressed_rolls)}")
 
 if date_file and roll_file:
     with st.spinner("🔍 Parsing PDFs..."):
