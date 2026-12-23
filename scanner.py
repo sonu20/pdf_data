@@ -259,7 +259,7 @@ with col2:
     roll_file = st.file_uploader("🧑‍🎓 Confidential List / Roll List PDF", type="pdf", key="roll")
 with col3:
     roll_text = st.text_area(
-        "Paste Roll Numbers list for convert as Memo sparate by comma or space.",
+        "Paste Roll Numbers list for convert as Memo",
         value="",
         # help=(
         #     "Paste Roll numbers list for convert as Memo sparate by comma or space."
