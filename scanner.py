@@ -1,5 +1,10 @@
 import streamlit as st
-import pdfplumber
+from importlib import import_module
+
+try:
+    pdfplumber = import_module("pdfplumber")
+except ImportError as exc:
+    raise ImportError("pdfplumber is required. Install it with: pip install pdfplumber") from exc
 import re
 import pandas as pd
 from io import BytesIO
@@ -12,10 +17,15 @@ st.title("📋 Exam Schedule")
 # 1. Parse Date Sheet (line‑by‑line, robust)
 # ------------------------------------------------------------
 def parse_date_sheet(pdf_file):
-    exam_map = {}          # paper_id -> (date, subject, paper_code)
+    exam_map = {}          # paper_id -> (date, subject, paper_code, exam_timing)
     current_date = None
+    current_timing = ""
     paper_id_pattern = re.compile(r'\b(\d{5})\b')
     code_pattern = re.compile(r'(\b[\w\.]+?-\d{3,4}\b)')
+    timing_pattern = re.compile(
+        r'(\d{1,2}:\d{2})\s*(AM|PM)\s+to\s+(\d{1,2}:\d{2})\s*(AM|PM)',
+        re.IGNORECASE
+    )
 
     all_lines = []
     with pdfplumber.open(pdf_file) as pdf:
@@ -37,6 +47,13 @@ def parse_date_sheet(pdf_file):
             current_date = date_match.group(1).replace('-', '.')
             # The same line might contain a paper entry, so we don't skip; we'll process it below
 
+        timing_match = timing_pattern.search(line)
+        if timing_match:
+            current_timing = (
+                f"{timing_match.group(1)} {timing_match.group(2).upper()} to "
+                f"{timing_match.group(3)} {timing_match.group(4).upper()}"
+            )
+
         # If we have a date, try to find paper IDs on this line
         if current_date:
             paper_ids = paper_id_pattern.findall(line)
@@ -55,7 +72,7 @@ def parse_date_sheet(pdf_file):
                 subject = re.sub(r'\s+', ' ', subject).strip(' -')
 
                 for pid in paper_ids:
-                    exam_map[pid] = (current_date, subject, paper_code)
+                    exam_map[pid] = (current_date, subject, paper_code, current_timing)
 
         i += 1
 
@@ -186,14 +203,15 @@ def build_schedule(exam_map, students):
         name = s['student_name']
         for pid in s['paper_ids']:
             if pid in exam_map:
-                date, subject, code = exam_map[pid]
+                date, subject, code, exam_timing = exam_map[pid]
                 rows.append({
                     'Roll No': roll,
                     'Student Name': name,
                     'Exam Date': date,
                     'Subject': subject,
                     'Paper Code': code,
-                    'Paper ID': pid
+                    'Paper ID': pid,
+                    'Timing of Examination': exam_timing
                 })
             else:
                 rows.append({
@@ -202,7 +220,8 @@ def build_schedule(exam_map, students):
                     'Exam Date': 'NOT FOUND',
                     'Subject': 'UNKNOWN',
                     'Paper Code': '',
-                    'Paper ID': pid
+                    'Paper ID': pid,
+                    'Timing of Examination': ''
                 })
     return pd.DataFrame(rows)
 
