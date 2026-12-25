@@ -265,6 +265,15 @@ with col3:
         height=150,
         disabled=False,
     )
+    # Extract all integers from the pasted text
+    roll_numbers = re.findall(r"\d+", roll_text)
+
+    # Calculate total count
+    total_count = len(roll_numbers)
+
+     # Display the total count
+    
+    st.write(f"Pasted Total Roll Numbers and CLICK HERE :{total_count}")
 
     if roll_text.strip():
         try:
