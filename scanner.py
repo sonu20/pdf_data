@@ -287,7 +287,7 @@ with col3:
                 height=150,
                 disabled=False,
             )
-            st.caption(f"Total Roll Numbers: {len(compressed_rolls)}")
+            st.write(f"Total Roll Numbers: {len(compressed_rolls)}")
 
 if date_file and roll_file:
     with st.spinner("🔍 Parsing PDFs..."):
